@@ -1,0 +1,1843 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>QuakeShield · Building damage explorer</title>
+    <style>
+      :root {
+        --ink: #103931;
+        --muted: #57716c;
+        --line: #dce6e2;
+        --green: #057763;
+        --amber: #ffbd62;
+        --paper: #f4f7f5;
+        --orange: #dd6840;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.5 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a {
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        font-weight: 600;
+        padding: 10px 15px;
+        border-radius: 10px;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+      button:hover {
+        background: #e6efea;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      :focus-visible {
+        outline: 3px solid #e99a40;
+        outline-offset: 3px;
+      }
+      svg {
+        vertical-align: middle;
+      }
+      button svg,
+      .icon {
+        width: 19px;
+        height: 19px;
+        flex: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3,
+      .brand,
+      strong {
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p,
+      small {
+        color: var(--muted);
+      }
+      small {
+        font-size: 13px;
+      }
+      a {
+        color: var(--green);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .wrap {
+        width: min(1240px, 92%);
+        margin: auto;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      header .wrap,
+      .row,
+      .brand,
+      nav,
+      .tools,
+      .action {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header .wrap,
+      .row {
+        justify-content: space-between;
+      }
+      header .wrap {
+        min-height: 76px;
+      }
+      .brand {
+        font-size: 23px;
+        font-weight: 750;
+        gap: 8px;
+        letter-spacing: -1px;
+      }
+      .brand svg {
+        width: 37px;
+        height: 41px;
+      }
+      nav {
+        gap: 3px;
+      }
+      nav button {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      nav .on,
+      .tabs .on {
+        background: #e1f2eb;
+        color: #006653;
+      }
+      .tools {
+        gap: 6px;
+      }
+      .status {
+        font-size: 13px;
+        white-space: nowrap;
+        color: var(--muted);
+        padding: 9px;
+      }
+      .dot {
+        display: inline-block;
+        background: #e2a03e;
+        border-radius: 100%;
+        width: 8px;
+        height: 8px;
+        box-shadow: 0 0 0 4px #efb95c25;
+        margin-right: 3px;
+      }
+      .live .dot {
+        background: #10a680;
+        box-shadow: 0 0 0 4px #10a68019;
+      }
+      #settings {
+        border: 1px solid var(--line);
+        padding: 9px;
+      }
+      main {
+        padding-top: 27px;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: #093b36;
+        color: white;
+        border-radius: 22px;
+        padding: 38px 44px;
+      }
+      .hero > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -2;
+      }
+      .hero:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          #083932 1%,
+          #083932f5 25%,
+          #093c36a1 44%,
+          transparent 69%
+        );
+        z-index: -1;
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 2px;
+        font-weight: 700;
+        color: #ace3cd;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .eyebrow:before {
+        content: "";
+        width: 24px;
+        height: 2px;
+        background: #fabe68;
+      }
+      h1 {
+        font-size: clamp(32px, 3.5vw, 49px);
+        line-height: 1.12;
+        letter-spacing: -0.05em;
+        margin: 15px 0 10px;
+      }
+      .hero p {
+        color: #dbede6;
+        max-width: 475px;
+        font-size: 16px;
+      }
+      .action {
+        margin-top: 25px;
+        flex-wrap: wrap;
+      }
+      .primary {
+        background: var(--green);
+        color: #fff;
+      }
+      .primary:hover {
+        background: #035d4e;
+      }
+      .hero .primary {
+        background: #ffc672;
+        color: #163a32;
+        padding: 12px 20px;
+      }
+      .hero .primary:hover {
+        background: #ffda9e;
+        transform: translateY(-2px);
+      }
+      .hero .ghost {
+        color: #fff;
+        border: 1px solid #ffffff55;
+        padding: 11px 18px;
+      }
+      .hero .ghost:hover {
+        background: #ffffff18;
+      }
+      .metrics,
+      .pair,
+      .grid,
+      .checks,
+      .compare {
+        display: grid;
+        gap: 18px;
+      }
+      .metrics {
+        grid-template-columns: repeat(4, 1fr);
+        margin: 20px 0;
+      }
+      .card {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        box-shadow: 0 3px 5px #12372f03;
+        min-width: 0;
+        padding: 23px;
+      }
+      .metric {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 21px;
+      }
+      .metric span {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        background: var(--tint);
+        color: var(--color);
+        flex: none;
+      }
+      .metric svg {
+        width: 24px;
+        height: 24px;
+      }
+      .metric strong {
+        display: block;
+        font-size: 30px;
+        line-height: 1.16;
+        margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+      .metric small {
+        font-size: 14px;
+      }
+      .pair {
+        grid-template-columns: 1.45fr 1fr;
+        margin-bottom: 20px;
+      }
+      .tabs {
+        display: inline-flex;
+        padding: 3px;
+        background: #f3f6f4;
+        border-radius: 9px;
+        gap: 3px;
+      }
+      .tabs button {
+        padding: 5px 11px;
+        font-size: 13px;
+      }
+      .tabs .on {
+        background: white;
+        box-shadow: 0 1px 4px #193d3420;
+      }
+      .chart {
+        height: 217px;
+        position: relative;
+        margin: 42px 0 40px 43px;
+      }
+      .tick {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed #dbe6e2;
+      }
+      .tick span {
+        position: absolute;
+        right: 101%;
+        top: -11px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .columns {
+        display: flex;
+        position: absolute;
+        inset: 0;
+        justify-content: space-around;
+        align-items: end;
+      }
+      .column {
+        width: 13%;
+        height: var(--h);
+        position: relative;
+        animation: rise 0.7s ease both;
+        animation-delay: var(--delay);
+        background: var(--paint);
+        border-radius: 7px 7px 0 0;
+        transition: filter 0.2s;
+      }
+      .column:hover,
+      .column:focus {
+        filter: saturate(1.5) brightness(0.94);
+      }
+      .column b,
+      .column small {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      .column b {
+        top: -25px;
+      }
+      .column small {
+        bottom: -28px;
+      }
+      .ringwrap {
+        display: grid;
+        place-items: center;
+        position: relative;
+        margin: 15px auto;
+        width: 190px;
+        height: 190px;
+      }
+      .ringwrap svg {
+        width: 100%;
+        transform: rotate(-90deg);
+      }
+      .ringwrap circle {
+        animation: draw 1s ease-out both;
+      }
+      .ringwrap div {
+        position: absolute;
+        text-align: center;
+      }
+      .ringwrap strong {
+        display: block;
+        font-size: 32px;
+        line-height: 1.2;
+      }
+      .legend {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 0;
+        font-size: 14px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin-right: 8px;
+      }
+      .legend b {
+        margin-left: auto;
+      }
+      .hint {
+        font-size: 13px;
+        padding-top: 14px;
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .track {
+        background: #eaf1ee;
+        height: 10px;
+        border-radius: 6px;
+        margin: 7px 0 17px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        border-radius: 6px;
+        animation: fill 0.7s ease both;
+        transform-origin: left;
+      }
+      .trackrow {
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .sub {
+        margin: 22px 0 14px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      footer {
+        margin: 30px auto;
+        padding: 20px 0 35px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      @keyframes rise {
+        from {
+          height: 0;
+          opacity: 0.4;
+        }
+      }
+      @keyframes fill {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      @keyframes draw {
+        from {
+          stroke-dasharray: 0 100;
+        }
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(7px);
+        }
+      }
+      @keyframes drift {
+        to {
+          transform: translateX(32px);
+        }
+      }
+      .cloud {
+        animation: drift 14s ease-in-out infinite alternate;
+      }
+      .page {
+        animation: enter 0.35s ease both;
+      }
+      .heading {
+        margin: 8px 0 24px;
+      }
+      .heading h1 {
+        font-size: 36px;
+      }
+      .outline {
+        border: 1px solid #cfdfd9;
+        background: #fff;
+      }
+      .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      input,
+      select {
+        font-weight: 400;
+        display: block;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        margin-top: 6px;
+        border: 1px solid #cbdcd6;
+        padding: 11px;
+        background: white;
+        border-radius: 8px;
+      }
+      select {
+        height: 45px;
+      }
+      input:focus,
+      select:focus {
+        outline: 2px solid #39ac91;
+      }
+      .grid label {
+        min-width: 0;
+      }
+      .checks {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .checks label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-weight: 400;
+      }
+      .checks input {
+        accent-color: var(--green);
+        width: 17px;
+        height: 17px;
+        margin: 0;
+      }
+      .editor h3 {
+        margin: 22px 0 12px;
+      }
+      .editor h3:first-child {
+        margin-top: 0;
+      }
+      .sticky {
+        align-self: start;
+        position: sticky;
+        top: 20px;
+      }
+      .compare {
+        grid-template-columns: 1fr 1fr;
+      }
+      .result {
+        margin: 15px 0;
+      }
+      .result .ringwrap {
+        width: 164px;
+        height: 164px;
+      }
+      .note,
+      .error {
+        background: #fff5df;
+        color: #744a1f;
+        border-radius: 9px;
+        padding: 12px 15px;
+        font-size: 14px;
+        margin: 15px 0;
+      }
+      .error {
+        background: #ffefeb;
+        color: #973c24;
+      }
+      .error:empty,
+      .note:empty {
+        display: none;
+      }
+      .upload {
+        text-align: center;
+        display: grid;
+        place-items: center;
+        gap: 15px;
+        border: 2px dashed #accdc0;
+        padding: 36px 12px;
+        border-radius: 14px;
+        margin-top: 18px;
+        background: #f7faf8;
+      }
+      .upload > svg {
+        width: 44px;
+        height: 44px;
+        color: var(--green);
+      }
+      .upload input {
+        max-width: 100%;
+      }
+      .upload.over {
+        background: #d9f5ec;
+      }
+      dialog {
+        border: 0;
+        padding: 26px;
+        border-radius: 18px;
+        width: min(450px, 94vw);
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #072e2aca;
+      }
+      dialog input {
+        margin: 15px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 12px 7px;
+        border-bottom: 1px solid var(--line);
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 420px;
+      }
+      .full {
+        width: 100%;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      @media (max-width: 1050px) {
+        .metric {
+          padding: 16px;
+          gap: 10px;
+        }
+        .metric strong {
+          font-size: 25px;
+        }
+        .metric small {
+          font-size: 12px;
+        }
+        nav button {
+          padding: 10px;
+        }
+        .wrap {
+          width: 94%;
+        }
+        .hero {
+          padding: 32px;
+        }
+        .pair {
+          grid-template-columns: 1.25fr 1fr;
+        }
+        .compare .grid,
+        .compare .checks {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 850px) {
+        header .wrap {
+          flex-wrap: wrap;
+          padding: 13px 0;
+          gap: 9px;
+        }
+        nav {
+          order: 3;
+          width: 100%;
+          justify-content: space-between;
+        }
+        nav button {
+          flex: 1;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 12px;
+        }
+        .hero:after {
+          background: linear-gradient(
+            90deg,
+            #07332ff7,
+            #07332fad 66%,
+            #07332f30
+          );
+        }
+        .sticky {
+          position: static;
+        }
+        .hero p {
+          max-width: 75%;
+        }
+        .metric small {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 600px) {
+        .wrap {
+          width: 92%;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .brand svg {
+          width: 30px;
+        }
+        .status {
+          font-size: 12px;
+        }
+        .tools {
+          gap: 0;
+        }
+        nav button {
+          font-size: 12px;
+          gap: 5px;
+          flex-direction: column;
+          white-space: nowrap;
+          padding: 7px 2px;
+        }
+        main {
+          padding-top: 16px;
+        }
+        .hero {
+          padding: 23px 19px 150px;
+        }
+        .hero p {
+          font-size: 14px;
+          max-width: none;
+        }
+        .hero > svg {
+          height: 185px;
+          width: 680px;
+          inset: auto 0 0 auto;
+        }
+        .hero:after {
+          background: linear-gradient(
+            #083932 0%,
+            #083932 calc(100% - 174px),
+            transparent calc(100% - 96px)
+          );
+        }
+        .hero .ghost {
+          background: #0a403b;
+        }
+        .hero .action {
+          gap: 7px;
+          margin-top: 16px;
+        }
+        .hero .action button {
+          font-size: 13px;
+          padding: 10px;
+        }
+        .eyebrow {
+          font-size: 10px;
+          letter-spacing: 1px;
+        }
+        .metric {
+          display: block;
+          padding: 14px;
+        }
+        .metric span {
+          width: 32px;
+          height: 32px;
+          border-radius: 9px;
+          margin-bottom: 8px;
+        }
+        .metric svg {
+          width: 18px;
+          height: 18px;
+        }
+        .metric small {
+          font-size: 12px;
+        }
+        .metrics {
+          margin: 14px 0;
+        }
+        .card:not(.metric) {
+          padding: 16px;
+        }
+        .row {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        .chart {
+          height: 170px;
+          margin-left: 32px;
+        }
+        .column b,
+        .column small {
+          font-size: 10px;
+        }
+        .compare,
+        .checks,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .heading h1 {
+          font-size: 30px;
+        }
+        .legend {
+          font-size: 12px;
+        }
+        .legend small {
+          font-size: 12px;
+        }
+        .hero h1 {
+          font-size: 32px;
+        }
+        .upload {
+          padding: 20px 9px;
+        }
+        .upload input {
+          font-size: 12px;
+        }
+        .trackrow {
+          font-size: 13px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 40 44" aria-hidden="true">
+            <path fill="#047965" d="M20 1 38 8v12Q36 34 20 43 4 34 2 20V8Z" />
+            <path
+              d="M3 22h9l4-9 6 17 4-12 3 4h9"
+              stroke="#fff"
+              stroke-width="2.6"
+              fill="none"
+              stroke-linejoin="round"
+            /></svg
+          >QuakeShield
+        </div>
+        <nav aria-label="Workspace"></nav>
+        <div class="tools">
+          <button id="status" class="status" title="API connection">
+            <i class="dot"></i>Connecting</button
+          ><button id="settings" aria-label="Connection settings"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main"></main>
+    <footer class="wrap">
+      QuakeShield · 2015 Nepal building survey &nbsp; / &nbsp; Educational model
+      only. Scores cannot establish building safety or predict future
+      earthquakes.
+    </footer>
+    <dialog id="config">
+      <form id="connection">
+        <div class="row">
+          <h2>API connection</h2>
+          <button type="button" onclick="config.close()">Close</button>
+        </div>
+        <p>
+          Enter your FastAPI address or Render service URL. The API must allow
+          this page’s origin.
+        </p>
+        <label>Backend URL<input type="url" id="url" required /></label
+        ><small id="origin"></small>
+        <div class="action">
+          <button class="primary">Save and connect</button
+          ><button type="button" id="local">Use localhost</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      const demo = {
+        fields: {
+          choices: {
+            district_id: [12, 20, 21, 22, 23, 24, 28, 29, 30, 31, 36],
+            land_surface_condition: ["Flat", "Moderate slope", "Steep slope"],
+            foundation_type: [
+              "Bamboo/Timber",
+              "Cement-Stone/Brick",
+              "Mud mortar-Stone/Brick",
+              "Other",
+              "RC",
+            ],
+            roof_type: [
+              "Bamboo/Timber-Heavy roof",
+              "Bamboo/Timber-Light roof",
+              "RCC/RB/RBC",
+            ],
+            ground_floor_type: ["Brick/Stone", "Mud", "Other", "RC", "Timber"],
+            other_floor_type: [
+              "Not applicable",
+              "RCC/RB/RBC",
+              "TImber/Bamboo-Mud",
+              "Timber-Planck",
+            ],
+            position: [
+              "Attached-1 side",
+              "Attached-2 side",
+              "Attached-3 side",
+              "Not attached",
+            ],
+            plan_configuration: [
+              "Building with Central Courtyard",
+              "E-shape",
+              "H-shape",
+              "L-shape",
+              "Multi-projected",
+              "Others",
+              "Rectangular",
+              "Square",
+              "T-shape",
+              "U-shape",
+            ],
+            has_superstructure_adobe_mud: [0, 1],
+            has_superstructure_mud_mortar_stone: [0, 1],
+            has_superstructure_stone_flag: [0, 1],
+            has_superstructure_cement_mortar_stone: [0, 1],
+            has_superstructure_mud_mortar_brick: [0, 1],
+            has_superstructure_cement_mortar_brick: [0, 1],
+            has_superstructure_timber: [0, 1],
+            has_superstructure_bamboo: [0, 1],
+            has_superstructure_rc_non_engineered: [0, 1],
+            has_superstructure_rc_engineered: [0, 1],
+            has_superstructure_other: [0, 1],
+          },
+          limits: {
+            age_building: [0, 200],
+            count_floors_pre_eq: [1, 7],
+            height_ft_pre_eq: [6, 99],
+            plinth_area_sq_ft: [70, 5000],
+          },
+          example: {
+            district_id: 28,
+            count_floors_pre_eq: 2,
+            age_building: 28,
+            plinth_area_sq_ft: 420,
+            height_ft_pre_eq: 16,
+            land_surface_condition: "Flat",
+            foundation_type: "Mud mortar-Stone/Brick",
+            roof_type: "Bamboo/Timber-Light roof",
+            ground_floor_type: "Mud",
+            other_floor_type: "RCC/RB/RBC",
+            position: "Not attached",
+            plan_configuration: "Rectangular",
+            has_superstructure_adobe_mud: 0,
+            has_superstructure_mud_mortar_stone: 1,
+            has_superstructure_stone_flag: 0,
+            has_superstructure_cement_mortar_stone: 0,
+            has_superstructure_mud_mortar_brick: 0,
+            has_superstructure_cement_mortar_brick: 0,
+            has_superstructure_timber: 1,
+            has_superstructure_bamboo: 0,
+            has_superstructure_rc_non_engineered: 0,
+            has_superstructure_rc_engineered: 0,
+            has_superstructure_other: 0,
+          },
+        },
+        samples: [
+          {
+            district_id: 28,
+            count_floors_pre_eq: 2,
+            age_building: 28,
+            plinth_area_sq_ft: 420,
+            height_ft_pre_eq: 16,
+            land_surface_condition: "Flat",
+            foundation_type: "Mud mortar-Stone/Brick",
+            roof_type: "Bamboo/Timber-Light roof",
+            ground_floor_type: "Mud",
+            other_floor_type: "RCC/RB/RBC",
+            position: "Not attached",
+            plan_configuration: "Rectangular",
+            has_superstructure_adobe_mud: 0,
+            has_superstructure_mud_mortar_stone: 1,
+            has_superstructure_stone_flag: 0,
+            has_superstructure_cement_mortar_stone: 0,
+            has_superstructure_mud_mortar_brick: 0,
+            has_superstructure_cement_mortar_brick: 0,
+            has_superstructure_timber: 1,
+            has_superstructure_bamboo: 0,
+            has_superstructure_rc_non_engineered: 0,
+            has_superstructure_rc_engineered: 0,
+            has_superstructure_other: 0,
+          },
+          {
+            district_id: 12,
+            count_floors_pre_eq: 2,
+            age_building: 8,
+            plinth_area_sq_ft: 420,
+            height_ft_pre_eq: 16,
+            land_surface_condition: "Flat",
+            foundation_type: "RC",
+            roof_type: "RCC/RB/RBC",
+            ground_floor_type: "RC",
+            other_floor_type: "RCC/RB/RBC",
+            position: "Not attached",
+            plan_configuration: "Rectangular",
+            has_superstructure_adobe_mud: 0,
+            has_superstructure_mud_mortar_stone: 0,
+            has_superstructure_stone_flag: 0,
+            has_superstructure_cement_mortar_stone: 0,
+            has_superstructure_mud_mortar_brick: 0,
+            has_superstructure_cement_mortar_brick: 0,
+            has_superstructure_timber: 0,
+            has_superstructure_bamboo: 0,
+            has_superstructure_rc_non_engineered: 0,
+            has_superstructure_rc_engineered: 1,
+            has_superstructure_other: 0,
+          },
+        ],
+        results: [
+          { group: "Grades 4\u20135", severe_score: 0.8193028078887858 },
+          { group: "Grades 1\u20133", severe_score: 0.006807869525515227 },
+        ],
+      };
+      const DEFAULT_API =
+    window.location.port === "5500"
+        ? "http://localhost:8000"
+        : window.location.origin;
+      const $ = (s) => document.querySelector(s);
+      const main = $("#main"),
+        config = $("#config"),
+        statusBtn = $("#status");
+      const paths = {
+        Overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+        Predict: "M3 21h18M5 21V6l9-3v18m0-12h5v12M9 9v1m0 4v1",
+        Compare: "M4 7h16l-4-4m4 14H4l4 4M20 7l-4 4M4 17l4-4",
+        "Batch CSV": "M4 16v5h16v-5M12 16V3m-5 5 5-5 5 5",
+        gear: "M3 6h11m4 0h3M3 18h3m4 0h11M14 4h4v4h-4zM6 16h4v4H6z",
+        arrow: "M4 12h16m-6-6 6 6-6 6",
+        pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+        pulse: "M2 12h5l3-8 4 16 3-8h5",
+        target: "M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0v4h4",
+      };
+      function icon(k) {
+        return (
+          '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+          paths[k] +
+          '"/></svg>'
+        );
+      }
+      const pages = ["Overview", "Predict", "Compare", "Batch CSV"];
+      $("nav").innerHTML = pages
+        .map(
+          (n, i) =>
+            '<button data-page="' + i + '">' + icon(n) + n + "</button>",
+        )
+        .join("");
+      $("#settings").innerHTML = icon("gear");
+    </script>
+    <script>
+      function landscape() {
+        let seed = 75,
+          rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        let art =
+          '<svg viewBox="0 0 1240 290" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#226867"/><stop offset=".64" stop-color="#93c1ac"/><stop offset="1" stop-color="#ffe9ac"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe59d"/><stop offset="1" stop-color="#ffa653"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H1240V290H0z"/><circle cx="1026" cy="122" r="99" fill="#ffd77a" opacity=".1"/><circle cx="1026" cy="122" r="82" fill="#ffd77a" opacity=".16"/><circle cx="1026" cy="122" r="65" fill="url(#sun)"/><g class="cloud">';
+        for (let i = 0; i < 28; i++)
+          art +=
+            '<ellipse cx="' +
+            (470 + rand() * 810) +
+            '" cy="' +
+            (80 + rand() * 82) +
+            '" rx="' +
+            (10 + rand() * 95) +
+            '" ry="' +
+            (1 + rand() * 2) +
+            '" fill="#fff7cd" opacity=".23"/>';
+        art += "</g>";
+        const path = (p, c) =>
+          (art += '<path d="M' + p + 'Z" fill="' + c + '"/>');
+        function ridge(x, y, w, h, light, dark, snow) {
+          let top = [],
+            end = y + h;
+          for (let i = -20; i <= 20; i++) {
+            let a = i / 20;
+            top.push([x + a * w, y + Math.abs(a) * h + (i ? rand() * 13 : 0)]);
+          }
+          path(
+            top.join(" ") + " " + (x + w) + ",350 " + (x - w) + ",350",
+            light,
+          );
+          let mid = x;
+          for (let i = 0; i < 40; i++) {
+            let [a, b] = top[i],
+              [c, d] = top[i + 1],
+              dx = i < 20 ? -1 : 1;
+            let foot = a + dx * (end - b) * (0.12 + rand() * 0.91);
+            path(
+              [
+                [a, b],
+                [c, d],
+                [foot, end],
+              ].join(" "),
+              i < 20
+                ? rand() < 0.65
+                  ? dark
+                  : light
+                : rand() < 0.25
+                  ? dark
+                  : light,
+            );
+            if (Math.min(b, d) < y + h * 0.45) {
+              let f = rand() * (end - b) * 0.4;
+              path(
+                [
+                  [a, b],
+                  [c, d],
+                  [foot * 0.17 + c * 0.83, d + f * 0.48],
+                  [a + dx * f * 0.34, b + f],
+                ].join(" "),
+                i < 20 ? "#91bbb3" : snow,
+              );
+            }
+          }
+          path(
+            [
+              [mid, y],
+              [mid + 9, y + 26],
+              [mid - 2, y + 38],
+              [mid + 26, y + 71],
+              [mid + 9, y + 65],
+              [mid + 42, end],
+              [mid - 61, end],
+              [mid - 15, y + 41],
+              [mid - 23, y + 42],
+            ].join(" "),
+            dark,
+          );
+        }
+        ridge(1120, 95, 210, 131, "#83aca2", "#557f7c", "#faedd2");
+        ridge(686, 102, 200, 120, "#7eafa7", "#447d76", "#f8efd9");
+        ridge(923, 89, 200, 148, "#72a69a", "#35716b", "#ffefd1");
+        ridge(811, 48, 232, 178, "#548e85", "#215e5c", "#fff4d5");
+        ridge(1218, 74, 220, 138, "#679f90", "#356e6a", "#fff2cc");
+        for (let j = 0; j < 4; j++) {
+          let a = [],
+            base = [170, 200, 229, 265][j],
+            color = ["#407d70", "#286458", "#144d47", "#083931"][j];
+          for (let x = 0; x <= 1240; x += 4) {
+            let y =
+              base +
+              Math.sin(x / 109 + j * 2) * 20 +
+              Math.sin(x / 53 + j) * 7 +
+              rand() * 4;
+            a.push([x, y]);
+            if (j > 1) {
+              let h = rand() * (j == 3 ? 32 : 13) + 3;
+              path(
+                [
+                  [x - 5, y + 5],
+                  [x - 2, y - h * 0.4],
+                  [x - 4, y - h * 0.3],
+                  [x, y - h],
+                  [x + 4, y - h * 0.3],
+                  [x + 2, y - h * 0.4],
+                  [x + 6, y + 5],
+                ].join(" "),
+                color,
+              );
+            }
+          }
+          path(a.join(" ") + " 1240,320 0,320", color);
+        }
+        for (let i = 0; i < 3; i++) {
+          let x = 1072,
+            y = 207 - i * 24,
+            w = 60 - i * 11;
+          path(
+            [
+              [x - w * 0.5, y - 4],
+              [x + w * 0.5, y - 4],
+              [x + w * 0.5, y + 80 - i * 25],
+              [x - w * 0.5, y + 80 - i * 25],
+            ].join(" "),
+            "#103e38",
+          );
+          for (let k = -1; k <= 1; k++)
+            path(
+              [
+                [x + k * 11 - 2, y + 6],
+                [x + k * 11 + 2, y + 6],
+                [x + k * 11 + 2, y + 15],
+                [x + k * 11 - 2, y + 15],
+              ].join(" "),
+              "#ffcd7d",
+            );
+          art +=
+            '<path fill="#093832" d="M' +
+            (x - w) +
+            " " +
+            (y - 8) +
+            "q" +
+            w * 0.5 +
+            " 8 " +
+            w +
+            " -24q" +
+            w * 0.5 +
+            " 32 " +
+            w +
+            " 24l-6 11H" +
+            (x - w + 6) +
+            'Z"/>';
+        }
+        path("1069 136 1072 103 1075 136", "#093832");
+        art +=
+          '<path d="M940 55q6 -1 10 5q4 -6 10 -5m-48 -17q4 0 7 4q3 -4 7 -4m31 4q5 0 8 4q3 -4 8 -4" fill="none" stroke="#103f38" stroke-width="2"/>';
+        return art + "</svg>";
+      }
+      const fmt = (n) => n.toLocaleString("en-US"),
+        pct = (v) => (v * 100).toFixed(1) + "%";
+      function ring(value, caption, color = "#df6e41") {
+        return (
+          '<div class="ringwrap"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="51" fill="none" stroke="#138373" stroke-width="13"/><circle cx="60" cy="60" r="51" fill="none" pathLength="100" stroke="' +
+          color +
+          '" stroke-width="13" stroke-dasharray="' +
+          value * 100 +
+          ' 100"/></svg><div><strong>' +
+          pct(value) +
+          "</strong><small>" +
+          caption +
+          "</small></div></div>"
+        );
+      }
+      function tracks(rows) {
+        return rows
+          .map(
+            ([name, v, c]) =>
+              '<div class="trackrow"><span>' +
+              name +
+              "</span><b>" +
+              v +
+              '%</b></div><div class="track"><i style="width:' +
+              v +
+              "%;background:" +
+              (c || "#108473") +
+              '"></i></div>',
+          )
+          .join("");
+      }
+      function chart(percent) {
+        let arr = [78815, 87257, 136412, 183844, 275766],
+          colors = ["#94cfc0", "#50ac98", "#117e70", "#f6b259", "#df6e41"];
+        let html = "";
+        for (let i = 0; i <= 4; i++)
+          html +=
+            '<div class="tick" style="bottom:' +
+            i * 25 +
+            '%"><span>' +
+            (percent ? i * 10 + "%" : i ? i * 75 + "k" : 0) +
+            "</span></div>";
+        $("#bars").innerHTML =
+          html +
+          '<div class="columns">' +
+          arr
+            .map(
+              (n, i) =>
+                '<div class="column" tabindex="0" title="Grade ' +
+                (i + 1) +
+                " · " +
+                fmt(n) +
+                " buildings · " +
+                pct(n / 762094) +
+                '" style="--paint:' +
+                colors[i] +
+                ";--h:" +
+                (percent ? (n / 762094) * 250 : n / 3000) +
+                "%;--delay:" +
+                i * 0.055 +
+                's"><b>' +
+                (percent ? pct(n / 762094) : fmt(n)) +
+                "</b><small>Grade " +
+                (i + 1) +
+                "</small></div>",
+            )
+            .join("") +
+          "</div>";
+        document.querySelectorAll(".tabs button").forEach((b, i) => {
+          b.classList.toggle("on", i == percent);
+          b.setAttribute("aria-pressed", i == percent);
+        });
+      }
+      function overview() {
+        main.innerHTML = `<section class="hero">${landscape()}
+ <div class="eyebrow">NEPAL &nbsp; / &nbsp; GORKHA EARTHQUAKE &nbsp; · &nbsp; 2015</div>
+ <h1>Building damage explorer</h1><p>Explore damage across Nepal’s building survey and estimate how a building might have fared in the earthquake.</p>
+ <div class="action"><button class="primary" data-page="1">Run prediction ${icon("arrow")}</button><button class="ghost" data-page="2">${icon("Compare")} Compare buildings</button></div></section>
+ <section class="metrics">${[
+   ["Predict", "Buildings surveyed", "762,106", "#e0f3ec", "#007965"],
+   ["pin", "Districts covered", "11", "#e3eff8", "#356f9c"],
+   ["pulse", "Severe damage", "60.3%", "#fff0df", "#c8652e"],
+   ["target", "Test accuracy", "77.3%", "#eeebfc", "#7556b6"],
+ ]
+   .map(
+     ([k, t, v, b, c]) =>
+       '<div class="card metric"><span style="--tint:' +
+       b +
+       ";--color:" +
+       c +
+       '">' +
+       icon(k) +
+       "</span><div><small>" +
+       t +
+       "</small><strong>" +
+       v +
+       "</strong></div></div>",
+   )
+   .join("")}</section>
+ <section class="pair"><div class="card"><div class="row"><h2>Damage by grade</h2><div class="tabs"><button onclick="chart(false)">Count</button><button onclick="chart(true)">%</button></div></div><small>762,094 buildings with a recorded damage grade</small><div class="chart" id="bars"></div></div>
+ <div class="card"><h2>Damage severity</h2><small>Two groups used by the classifier</small>
+ ${ring(459610 / 762094, "Severe damage")}
+ <div class="legend"><span><i style="background:#df6e41"></i>Severe · Grades 4–5</span><b>459,610</b><small>60.3%</small></div>
+ <div class="legend"><span><i style="background:#138373"></i>Grades 1–3</span><b>302,484</b><small>39.7%</small></div></div></section>
+ <section class="pair"><div class="card"><h2>Severe damage by foundation</h2><small>Share within each group · 40,000 training buildings</small><div class="sub">${tracks(
+   [
+     ["Mud mortar · stone or brick", 68.6, "#df6e41"],
+     ["Other", 47.2],
+     ["Cement · stone or brick", 31.1],
+     ["Bamboo or timber", 24.1],
+     ["Reinforced concrete", 3.3],
+   ],
+ )}</div><p class="hint">Differences can also reflect location and other building features. These observations do not establish cause.</p></div>
+ <div class="card"><h2>Model performance</h2><small>Random Forest · 10,000 held-out buildings</small><div class="sub">${tracks(
+   [
+     ["Accuracy", 77.3],
+     ["Macro F1", 76.05],
+     ["Severe precision", 80.05],
+     ["Severe recall", 83.05],
+   ],
+ )}</div><p class="hint">The model identified 5,009 of 6,031 severe cases and missed 1,022.</p></div></section>`;
+        chart(false);
+      }
+    </script>
+    <script>
+      let api = DEFAULT_API,
+        live = false,
+        schema = demo.fields,
+        page = 0,
+        version = 0;
+      try {
+        api = localStorage.getItem("qs-api") || api;
+      } catch {}
+      const profiles = demo.samples.map((x) => ({ ...x }));
+      function esc(s) {
+        return String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+      async function request(path, data) {
+        const opts = { signal: AbortSignal.timeout(60000) };
+        if (data !== undefined) {
+          let csv = typeof data === "string";
+          Object.assign(opts, {
+            method: "POST",
+            headers: { "Content-Type": csv ? "text/csv" : "application/json" },
+            body: csv ? data : JSON.stringify(data),
+          });
+        }
+        let response;
+        try {
+          response = await fetch(api + path, opts);
+        } catch {
+          throw Error(
+            "Could not reach FastAPI. Check the server and connection settings.",
+          );
+        }
+        const value = await response.json();
+        if (!response.ok)
+          throw Error(
+            typeof value.detail === "string"
+              ? value.detail
+              : "Check your inputs and try again.",
+          );
+        return value;
+      }
+      let attempt = 0;
+      async function connect() {
+        let id = ++attempt;
+        live = false;
+        statusBtn.innerHTML = '<i class="dot"></i>Connecting';
+        try {
+          let data = await request("/fields");
+          if (id !== attempt) return;
+          if (
+            !data.example ||
+            !data.choices ||
+            !data.limits ||
+            Object.keys(demo.fields.example).some((k) => !(k in data.example))
+          )
+            throw Error();
+          schema = data;
+          live = true;
+        } catch {
+          if (id !== attempt) return;
+          schema = demo.fields;
+        }
+        statusBtn.classList.toggle("live", live);
+        statusBtn.innerHTML =
+          '<i class="dot"></i>' + (live ? "API online" : "Demo mode");
+        if ($("#mode")) $("#mode").textContent = modeText();
+      }
+      function modeText() {
+        return live
+          ? ""
+          : "Demo mode uses two saved examples. Connect FastAPI in settings to score custom inputs or a CSV.";
+      }
+      function settings() {
+        $("#url").value = api;
+        $("#origin").textContent =
+          location.protocol === "file:"
+            ? "For live requests, serve this page at http://localhost:5500."
+            : "Page origin: " + location.origin;
+        config.showModal();
+      }
+      statusBtn.onclick = settings;
+      $("#settings").onclick = settings;
+      $("#local").onclick = () => ($("#url").value = DEFAULT_API);
+      $("#connection").onsubmit = (e) => {
+        e.preventDefault();
+        let u = new URL($("#url").value);
+        if (!["http:", "https:"].includes(u.protocol)) return;
+        api = u.href.replace(/\/$/, "");
+        try {
+          localStorage.setItem("qs-api", api);
+        } catch {}
+        config.close();
+        connect();
+      };
+      const names = {
+        district_id: "District code",
+        count_floors_pre_eq: "Floors",
+        age_building: "Building age (years)",
+        height_ft_pre_eq: "Height (ft)",
+        plinth_area_sq_ft: "Footprint (sq ft)",
+        plan_configuration: "Floor plan",
+        position: "Building position",
+        land_surface_condition: "Land slope",
+        foundation_type: "Foundation",
+        roof_type: "Roof",
+        ground_floor_type: "Ground floor",
+        other_floor_type: "Upper floors",
+      };
+      function editor(i) {
+        let html = "",
+          previous = "";
+        for (let k of Object.keys(demo.fields.example)) {
+          let v = profiles[i][k],
+            material = k.startsWith("has_"),
+            opts = schema.choices[k],
+            section = material
+              ? "Structural materials"
+              : k === "land_surface_condition"
+                ? "Construction"
+                : "Building details";
+          if (section !== previous) {
+            html +=
+              (previous ? "</div>" : "") +
+              "<h3>" +
+              section +
+              '</h3><div class="' +
+              (material ? "checks" : "grid") +
+              '">';
+            previous = section;
+          }
+          let key = ' data-key="' + k + '" data-id="' + i + '" ';
+          if (material) {
+            let label = k.slice(19).replaceAll("_", " ").replace("rc ", "RC ");
+            html +=
+              '<label><input type="checkbox" ' +
+              key +
+              (v ? "checked" : "") +
+              ">" +
+              label[0].toUpperCase() +
+              label.slice(1) +
+              "</label>";
+          } else {
+            html += "<label>" + names[k];
+            if (opts)
+              html +=
+                "<select " +
+                key +
+                ">" +
+                opts
+                  .map(
+                    (o) =>
+                      "<option " +
+                      (v === o ? "selected" : "") +
+                      ' value="' +
+                      esc(o) +
+                      '">' +
+                      esc(o) +
+                      "</option>",
+                  )
+                  .join("") +
+                "</select>";
+            else {
+              let [min, max] = schema.limits[k];
+              html +=
+                '<input type="number" required ' +
+                key +
+                ' min="' +
+                min +
+                '" max="' +
+                max +
+                '" value="' +
+                v +
+                '">';
+            }
+            html += "</label>";
+          }
+        }
+        return '<div class="editor">' + html + "</div></div>";
+      }
+      function scoreCard(r) {
+        return (
+          ring(r.severe_score, "Grade 4–5 score") +
+          '<h2 style="text-align:center">' +
+          esc(r.group) +
+          '</h2><div class="sub">' +
+          tracks([
+            ["Grades 1–3", +(100 - r.severe_score * 100).toFixed(1)],
+            ["Grades 4–5", +(100 * r.severe_score).toFixed(1), "#df6e41"],
+          ]) +
+          "</div>"
+        );
+      }
+      function heading(h, desc) {
+        return (
+          '<section class="heading"><h1>' +
+          h +
+          "</h1><p>" +
+          desc +
+          '</p><div id="mode" class="note">' +
+          modeText() +
+          "</div></section>"
+        );
+      }
+      function formPage(compare) {
+        let controls =
+          '<div class="action"><button class="primary" type="submit">' +
+          (compare ? "Compare buildings" : "Run prediction") +
+          icon("arrow") +
+          '</button><button type="button" class="outline" id="reset">Reset sample' +
+          (compare ? "s" : "") +
+          '</button></div><div class="error" role="alert"></div>';
+        main.innerHTML =
+          heading(
+            compare ? "Compare buildings" : "Predict damage",
+            compare
+              ? "Edit two profiles and compare their Grade 4–5 scores."
+              : "Start with a survey example or enter your own building details.",
+          ) +
+          '<form id="build">' +
+          (compare
+            ? '<div class="card" style="margin-bottom:18px"><h2>Score comparison</h2>' +
+              controls +
+              '<div id="result" aria-live="polite"></div></div><div class="compare">' +
+              [0, 1]
+                .map(
+                  (i) =>
+                    '<div class="card"><div class="row"><h2>Building ' +
+                    (i ? "B" : "A") +
+                    "</h2>" +
+                    (i
+                      ? '<button type="button" class="outline" id="copy">Copy A</button>'
+                      : "") +
+                    '</div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0">' +
+                    editor(i) +
+                    "</div>",
+                )
+                .join("") +
+              "</div>"
+            : '<div class="pair"><div class="card">' +
+              editor(0) +
+              '</div><div class="card sticky"><h2>Damage estimate</h2><div id="result" class="result" aria-live="polite">Run the model to see the damage group.</div>' +
+              controls +
+              '<p class="hint">The score is an uncalibrated model output for the Nepal survey. It does not certify structural safety.</p></div></div>') +
+          "</form>";
+        const form = $("#build"),
+          result = $("#result"),
+          error = $(".error");
+        form.oninput = (e) => {
+          const f = e.target,
+            k = f.dataset.key;
+          if (!k) return;
+          profiles[f.dataset.id][k] =
+            f.type === "checkbox"
+              ? Number(f.checked)
+              : typeof demo.fields.example[k] === "number"
+                ? f.value === ""
+                  ? ""
+                  : Number(f.value)
+                : f.value;
+          result.textContent =
+            "Inputs changed. Run again to update the estimate.";
+          error.textContent = "";
+          version++;
+        };
+        $("#reset").onclick = () => {
+          profiles[0] = { ...demo.samples[0] };
+          if (compare) profiles[1] = { ...demo.samples[1] };
+          render();
+        };
+        if (compare)
+          $("#copy").onclick = () => {
+            profiles[1] = { ...profiles[0] };
+            render();
+          };
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          let token = ++version;
+          error.textContent = "";
+          result.textContent = "Calculating…";
+          try {
+            let values,
+              offline = !live;
+            if (offline) {
+              values = profiles.slice(0, compare ? 2 : 1).map((row) => {
+                const n = demo.samples.findIndex((sample) =>
+                  Object.keys(sample).every((k) => row[k] === sample[k]),
+                );
+                if (n < 0)
+                  throw Error(
+                    "Custom inputs need FastAPI. Open connection settings or reset the samples.",
+                  );
+                return demo.results[n];
+              });
+            } else if (compare) {
+              let r = await request("/compare", {
+                first: profiles[0],
+                second: profiles[1],
+              });
+              values = [r.first, r.second];
+            } else values = [await request("/predict", profiles[0])];
+            if (token !== version) return;
+            result.innerHTML =
+              (offline
+                ? "<small>Saved example · </small>"
+                : "<small>Live model · </small>") +
+              "<small>Random Forest</small>" +
+              (compare
+                ? '<div class="sub">' +
+                  tracks(
+                    values.map((r, i) => [
+                      "Building " + (i ? "B" : "A") + " · " + esc(r.group),
+                      +(100 * r.severe_score).toFixed(1),
+                      i ? "#188775" : "#df6e41",
+                    ]),
+                  ) +
+                  "</div><p>Grade 4–5 scores differ by " +
+                  (
+                    Math.abs(values[0].severe_score - values[1].severe_score) *
+                    100
+                  ).toFixed(1) +
+                  " percentage points.</p>"
+                : scoreCard(values[0]));
+          } catch (err) {
+            if (token === version) {
+              error.textContent = err.message;
+              result.textContent = "";
+            }
+          }
+        };
+        if (
+          !live &&
+          profiles
+            .slice(0, compare ? 2 : 1)
+            .every(
+              (x, i) => JSON.stringify(x) === JSON.stringify(demo.samples[i]),
+            )
+        )
+          form.requestSubmit();
+      }
+      function download(name, text) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 500);
+      }
+      function batch() {
+        main.innerHTML =
+          heading(
+            "Batch predictions",
+            "Upload up to 1,000 buildings in a CSV file. Results follow the original row order.",
+          ) +
+          '<div class="pair"><div class="card"><div class="row"><h2>Building records</h2><button id="template" class="outline">Download template</button></div><div class="upload">' +
+          icon("Batch CSV") +
+          '<label>Drop a CSV here or choose a file<input type="file" accept=".csv,text/csv" id="file"></label><small>23 columns · Up to 1 MB</small></div><div class="action"><button class="primary" id="run">Run batch ' +
+          icon("arrow") +
+          '</button></div><div role="alert" class="error"></div></div><div class="card"><h2>Batch summary</h2><div id="summary" aria-live="polite" class="result">Upload the template to try two examples.</div></div></div><div id="rows"></div>';
+        $("#template").onclick = () =>
+          download(
+            "buildings.csv",
+            [
+              Object.keys(demo.fields.example),
+              ...demo.samples.map((r) => Object.values(r)),
+            ]
+              .map((r) => r.join(","))
+              .join("\n"),
+          );
+        const file = $("#file"),
+          zone = $(".upload"),
+          run = $("#run"),
+          error = $(".error"),
+          summary = $("#summary"),
+          rows = $("#rows");
+        file.onchange = () => {
+          summary.textContent = "Ready to process.";
+          error.textContent = "";
+          rows.innerHTML = "";
+        };
+        zone.ondragover = (e) => {
+          e.preventDefault();
+          zone.classList.add("over");
+        };
+        zone.ondragleave = () => zone.classList.remove("over");
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          zone.classList.remove("over");
+          if (!file.disabled) {
+            file.files = e.dataTransfer.files;
+            file.onchange();
+          }
+        };
+        run.onclick = async () => {
+          error.textContent = "";
+          let f = file.files[0];
+          if (
+            !f ||
+            f.size > 1000000 ||
+            !f.name.toLowerCase().endsWith(".csv")
+          ) {
+            error.textContent = "Choose a CSV file up to 1 MB.";
+            return;
+          }
+          if (!live) {
+            error.textContent = "Connect to FastAPI in settings first.";
+            return;
+          }
+          file.disabled = run.disabled = true;
+          summary.textContent = "Processing…";
+          rows.innerHTML = "";
+          try {
+            const data = await request("/bulk-predict", await f.text());
+            const n = data.filter((r) => r.severe_score > 0.5).length;
+            summary.innerHTML =
+              ring(n / data.length, "Grades 4–5") +
+              "<p>" +
+              n +
+              " of " +
+              data.length +
+              " profiles were classified as severe.</p>";
+            rows.innerHTML =
+              '<div class="card"><div class="row"><h2>Results</h2><button class="outline" id="export">Export CSV</button></div><div class="scroll"><table><thead><tr><th>Row</th><th>Group</th><th>Grade 4–5 score</th></tr></thead><tbody>' +
+              data
+                .map(
+                  (r, i) =>
+                    "<tr><td>" +
+                    (i + 1) +
+                    "</td><td>" +
+                    esc(r.group) +
+                    "</td><td>" +
+                    pct(r.severe_score) +
+                    "</td></tr>",
+                )
+                .join("") +
+              "</tbody></table></div></div>";
+            rows.querySelector("#export").onclick = () =>
+              download(
+                "predictions.csv",
+                "row,group,severe_score\n" +
+                  data
+                    .map((r, i) =>
+                      [
+                        i + 1,
+                        r.severe_score > 0.5 ? "Grades 4-5" : "Grades 1-3",
+                        Number(r.severe_score),
+                      ].join(","),
+                    )
+                    .join("\n"),
+              );
+          } catch (e) {
+            summary.textContent = "No results.";
+            error.textContent = e.message;
+          } finally {
+            file.disabled = run.disabled = false;
+          }
+        };
+      }
+      function render() {
+        version++;
+        document.querySelectorAll("nav button").forEach((b, i) => {
+          b.classList.toggle("on", page === i);
+          b.setAttribute("aria-pressed", page === i);
+        });
+        main.classList.remove("page");
+        void main.offsetHeight;
+        main.classList.add("page");
+        if (page === 0) overview();
+        else if (page === 3) batch();
+        else formPage(page === 2);
+      }
+      document.addEventListener("click", (e) => {
+        let btn = e.target.closest("[data-page]");
+        if (btn) {
+          page = Number(btn.dataset.page);
+          render();
+          window.scrollTo(0, 0);
+        }
+      });
+      render();
+      connect();
+    </script>
+  </body>
+</html>
