@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "main.py": {
+      "excludeFiles": "{ML/**,data/**,venv/**,.venv/**,**/*.ipynb}"
+    }
+  }
+}
