@@ -884,14 +884,14 @@
           <button type="button" onclick="config.close()">Close</button>
         </div>
         <p>
-          Enter your FastAPI address or Render service URL. The API must allow
-          this page’s origin.
+          QuakeShield connects automatically. A custom address applies until
+          you reload this page.
         </p>
         <label>Backend URL<input type="url" id="url" required /></label
         ><small id="origin"></small>
         <div class="action">
           <button class="primary">Save and connect</button
-          ><button type="button" id="local">Use localhost</button>
+          ><button type="button" id="local">Use default</button>
         </div>
       </form>
     </dialog>
@@ -1040,9 +1040,9 @@
         ],
       };
       const DEFAULT_API =
-    window.location.port === "5500"
-        ? "http://localhost:8000"
-        : window.location.origin;
+        location.port === "5500" || location.protocol === "file:"
+          ? "http://localhost:8000"
+          : location.origin;
       const $ = (s) => document.querySelector(s);
       const main = $("#main"),
         config = $("#config"),
@@ -1362,9 +1362,9 @@
         schema = demo.fields,
         page = 0,
         version = 0;
-      try {
-        api = localStorage.getItem("qs-api") || api;
-      } catch {}
+      // Always start with this deployment. Manual overrides last until reload.
+      let connecting = true;
+      let retryTimer;
       const profiles = demo.samples.map((x) => ({ ...x }));
       function esc(s) {
         return String(s)
@@ -1374,7 +1374,9 @@
           .replaceAll('"', "&quot;");
       }
       async function request(path, data) {
-        const opts = { signal: AbortSignal.timeout(60000) };
+        const opts = { cache: "no-store" };
+        if (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          opts.signal = AbortSignal.timeout(path === "/fields" ? 20000 : 60000);
         if (data !== undefined) {
           let csv = typeof data === "string";
           Object.assign(opts, {
@@ -1401,35 +1403,67 @@
         return value;
       }
       let attempt = 0;
-      async function connect() {
-        let id = ++attempt;
-        live = false;
-        statusBtn.innerHTML = '<i class="dot"></i>Connecting';
-        try {
-          let data = await request("/fields");
-          if (id !== attempt) return;
-          if (
-            !data.example ||
-            !data.choices ||
-            !data.limits ||
-            Object.keys(demo.fields.example).some((k) => !(k in data.example))
-          )
-            throw Error();
-          schema = data;
-          live = true;
-        } catch {
-          if (id !== attempt) return;
-          schema = demo.fields;
-        }
+
+      function updateStatus() {
+        const label = connecting ? "Connecting…" : live ? "API online" : "Demo mode";
         statusBtn.classList.toggle("live", live);
-        statusBtn.innerHTML =
-          '<i class="dot"></i>' + (live ? "API online" : "Demo mode");
+        statusBtn.innerHTML = '<i class="dot"></i>' + label;
         if ($("#mode")) $("#mode").textContent = modeText();
+        const button = $('#build button[type="submit"], #run');
+        if (button) button.disabled = connecting;
       }
+
+      async function connect() {
+        const id = ++attempt;
+        clearTimeout(retryTimer);
+        live = false;
+        connecting = true;
+        updateStatus();
+
+        for (const delay of [0, 1500, 4000]) {
+          if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+          if (id !== attempt) return;
+          try {
+            const data = await request("/fields");
+            if (id !== attempt) return;
+            if (!data.example || !data.choices || !data.limits ||
+                Object.keys(demo.fields.example).some(key => !(key in data.example)))
+              throw Error("Unexpected response from /fields");
+
+            schema = data;
+            live = true;
+            connecting = false;
+            updateStatus();
+            if ($("#result")?.textContent.includes("Saved example"))
+              $("#result").textContent = "Connected. Run again for a live estimate.";
+            if ($(".error")) $(".error").textContent = "";
+            return;
+          } catch (error) {
+            if (id !== attempt) return;
+            console.warn("QuakeShield connection failed", error.message);
+          }
+        }
+
+        connecting = false;
+        schema = demo.fields;
+        updateStatus();
+        if (location.protocol !== "file:") {
+          retryTimer = setTimeout(() => {
+            if (!document.hidden && navigator.onLine) connect();
+          }, 30000);
+        }
+      }
+
+      function reconnect() {
+        if (!live && !connecting && !document.hidden && navigator.onLine) connect();
+      }
+      window.addEventListener("online", reconnect);
+      document.addEventListener("visibilitychange", reconnect);
+
       function modeText() {
-        return live
-          ? ""
-          : "Demo mode uses two saved examples. Connect FastAPI in settings to score custom inputs or a CSV.";
+        if (connecting) return "Connecting to FastAPI automatically…";
+        if (live) return "";
+        return "API unavailable. Only saved examples are available in demo mode.";
       }
       function settings() {
         $("#url").value = api;
@@ -1447,9 +1481,7 @@
         let u = new URL($("#url").value);
         if (!["http:", "https:"].includes(u.protocol)) return;
         api = u.href.replace(/\/$/, "");
-        try {
-          localStorage.setItem("qs-api", api);
-        } catch {}
+        version++;
         config.close();
         connect();
       };
@@ -1635,6 +1667,7 @@
           };
         form.onsubmit = async (e) => {
           e.preventDefault();
+          if (connecting) return;
           let token = ++version;
           error.textContent = "";
           result.textContent = "Calculating…";
@@ -1689,7 +1722,7 @@
           }
         };
         if (
-          !live &&
+          !connecting && !live &&
           profiles
             .slice(0, compare ? 2 : 1)
             .every(
@@ -1827,6 +1860,7 @@
         if (page === 0) overview();
         else if (page === 3) batch();
         else formPage(page === 2);
+        updateStatus();
       }
       document.addEventListener("click", (e) => {
         let btn = e.target.closest("[data-page]");
